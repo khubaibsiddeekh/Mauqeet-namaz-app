@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masjid Namaz Clock</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+    <!-- Theme Toggle Button (Sun = Light, Moon = Dark) -->
+    <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Switch Light / Dark Theme" aria-label="Switch Light or Dark Theme">
+        <i class="fas fa-sun" id="theme-icon"></i>
+    </button>
+
+    <!-- ============ LANDING PAGE ============ -->
+    <div id="landing-page" class="page active">
+        <div class="landing-container">
+            <div class="landing-header">
+                <div class="islamic-art-top"></div>
+                <h1 class="app-title arabic-font">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</h1>
+                <h2 class="app-subtitle">Masjid Namaz Clock</h2>
+                <p class="app-tagline">Stay connected with your prayer times</p>
+            </div>
+
+            <div class="mode-selector">
+                <button id="btn-public-mode" class="mode-btn public-btn selected" onclick="setMode('public')">
+                    <i class="fas fa-mosque"></i>
+                    <span>Public Portal</span>
+                    <small>View Prayer Times</small>
+                </button>
+                <button id="btn-admin-mode" class="mode-btn admin-btn" onclick="setMode('admin')">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Admin Portal</span>
+                    <small>Manage Timings</small>
+                </button>
+            </div>
+
+            <div class="board-launch-row">
+                <a href="board.html" class="board-launch-btn">
+                    <i class="fas fa-tv"></i>
+                    <span>Open Masjid Digital Board Display</span>
+                </a>
+            </div>
+
+            <h3 class="section-title">Select Your Masjid</h3>
+            <div class="masjid-grid" id="masjid-grid">
+                <!-- Masjid cards rendered by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ ADMIN PASSWORD MODAL ============ -->
+    <div id="password-modal" class="modal-overlay" style="display:none;">
+        <div class="modal-box">
+            <div class="modal-header">
+                <i class="fas fa-lock"></i>
+                <h3>Admin Access</h3>
+            </div>
+            <p>Enter the admin password to continue</p>
+            <div class="password-input-wrap">
+                <input type="password" id="admin-password" placeholder="Enter password" onkeydown="if(event.key==='Enter')verifyPassword()">
+                <button onclick="togglePasswordVisibility()" class="eye-btn"><i class="fas fa-eye" id="eye-icon"></i></button>
+            </div>
+            <p id="password-error" class="error-text" style="display:none;">Incorrect password. Try again.</p>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closePasswordModal()">Cancel</button>
+                <button class="btn-confirm" onclick="verifyPassword()">Enter</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ PUBLIC PORTAL ============ -->
+    <div id="public-page" class="page">
+        <div class="portal-container">
+            <!-- Top Nav Bar -->
+            <div class="top-nav">
+                <button class="back-btn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back</button>
+                <div class="nav-masjid-name" id="public-masjid-name"></div>
+                <a id="public-board-link" href="board.html" target="_blank" class="portal-board-btn"><i class="fas fa-tv"></i> Board</a>
+                <div class="nav-badge public-badge">Public</div>
+            </div>
+
+            <!-- Date & Time Header -->
+            <div class="datetime-header">
+                <div class="clock-section">
+                    <div class="live-time" id="public-live-time">00:00:00</div>
+                    <div class="live-date" id="public-live-date">Loading...</div>
+                </div>
+                <div class="hijri-section">
+                    <div class="hijri-icon"><i class="fas fa-moon"></i></div>
+                    <div class="hijri-date" id="public-hijri-date">Loading...</div>
+                </div>
+            </div>
+
+            <!-- 5-Minute Alert Banner -->
+            <div id="public-alert-banner" class="alert-banner" style="display:none;">
+                <i class="fas fa-bell"></i>
+                <span id="public-alert-text"></span>
+            </div>
+
+            <!-- Current / Next Prayer Banner -->
+            <div class="current-prayer-banner" id="public-prayer-banner">
+                <div class="prayer-status" id="public-prayer-status">
+                    <!-- Dynamically updated -->
+                </div>
+                <div class="countdown-timer" id="public-countdown"></div>
+            </div>
+
+            <!-- Seher & Iftar Strip -->
+            <div class="seher-iftar-strip">
+                <div class="strip-item seher-item">
+                    <i class="fas fa-cloud-moon"></i>
+                    <div>
+                        <span class="strip-label">Sehri</span>
+                        <span class="strip-time" id="public-seher-start">--:--</span>
+                        <span class="strip-separator">to</span>
+                        <span class="strip-time" id="public-seher-end">--:--</span>
+                    </div>
+                </div>
+                <div class="strip-divider"></div>
+                <div class="strip-item iftar-item">
+                    <i class="fas fa-utensils"></i>
+                    <div>
+                        <span class="strip-label">Iftar</span>
+                        <span class="strip-time" id="public-iftar-time">--:--</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Prayer Times Table -->
+            <div class="prayer-times-card">
+                <h3 class="card-title"><i class="fas fa-clock"></i> Prayer Times</h3>
+                <div class="prayer-table" id="public-prayer-table">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <!-- Notification Info -->
+            <div class="notification-info" id="notification-info">
+                <i class="fas fa-bell"></i>
+                <span>Notifications are enabled. You'll be alerted 5 min before Azaan & Prayer.</span>
+                <button class="enable-notif-btn" id="enable-notif-btn" onclick="requestNotificationPermission()" style="display:none;">
+                    Enable Notifications
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============ ADMIN PORTAL ============ -->
+    <div id="admin-page" class="page">
+        <div class="portal-container">
+            <!-- Top Nav Bar -->
+            <div class="top-nav">
+                <button class="back-btn" onclick="goHome()"><i class="fas fa-arrow-left"></i> Back</button>
+                <div class="nav-masjid-name" id="admin-masjid-name"></div>
+                <a id="admin-board-link" href="board.html" target="_blank" class="portal-board-btn"><i class="fas fa-tv"></i> Board</a>
+                <div class="nav-badge admin-badge"><i class="fas fa-shield-alt"></i> Admin</div>
+            </div>
+
+            <!-- Date & Time Header (Admin) -->
+            <div class="datetime-header">
+                <div class="clock-section">
+                    <div class="live-time" id="admin-live-time">00:00:00</div>
+                    <div class="live-date" id="admin-live-date">Loading...</div>
+                </div>
+                <div class="hijri-section">
+                    <div class="hijri-icon"><i class="fas fa-moon"></i></div>
+                    <div class="hijri-date" id="admin-hijri-date">Loading...</div>
+                </div>
+            </div>
+
+            <!-- Admin Edit Form -->
+            <div class="admin-edit-card">
+                <h3 class="card-title"><i class="fas fa-edit"></i> Edit Prayer Times</h3>
+                <form id="admin-form" onsubmit="saveAdminChanges(event)">
+                    <div class="edit-section">
+                        <h4 class="edit-section-title">Sehri & Iftar</h4>
+                        <div class="edit-row">
+                            <label>Sehri Start</label>
+                            <input type="time" id="edit-seher-start">
+                        </div>
+                        <div class="edit-row">
+                            <label>Sehri End</label>
+                            <input type="time" id="edit-seher-end">
+                        </div>
+                        <div class="edit-row">
+                            <label>Iftar Time</label>
+                            <input type="time" id="edit-iftar">
+                        </div>
+                    </div>
+
+                    <div class="edit-section" id="admin-prayer-fields">
+                        <!-- Rendered by JS: Fajr, Zuhr, Asr, Maghrib, Isha with Azaan & Prayer inputs -->
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="button" class="btn-reset" onclick="resetToDefaults()"><i class="fas fa-undo"></i> Reset Defaults</button>
+                        <button type="submit" class="btn-save"><i class="fas fa-save"></i> Save Changes</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Current Public View Preview -->
+            <div class="prayer-times-card admin-preview">
+                <h3 class="card-title"><i class="fas fa-eye"></i> Live Preview</h3>
+                <div class="prayer-table" id="admin-prayer-table">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toast-message">Saved successfully!</span>
+    </div>
+
+    <script src="shared.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

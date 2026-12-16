@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Masjid Digital Board</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg: #071109;
+            --card: #0e1d11;
+            --green: #18d460;
+            --green-dim: #0f8a3e;
+            --gold: #ebc952;
+            --gold-dim: #c09e34;
+            --white: #eef7f0;
+            --white-dim: #9fc0a5;
+            --border: #1b3a22;
+        }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--bg);
+            color: var(--white);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .board {
+            display: grid;
+            grid-template-rows: auto 1fr auto;
+            min-height: 100vh;
+            padding: 20px 28px;
+            gap: 16px;
+        }
+        .board-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 20px;
+            padding: 18px 26px;
+            background: linear-gradient(135deg, #0b1c0f, #132c19);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+        }
+        .header-left { display: flex; align-items: center; gap: 18px; }
+        .mosque-logo {
+            width: 58px; height: 58px;
+            background: linear-gradient(135deg, var(--green), var(--green-dim));
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            color: #fff;
+        }
+        .masjid-title { font-size: 1.7rem; font-weight: 700; }
+        .masjid-subtitle { font-size: 0.8rem; color: var(--white-dim); text-transform: uppercase; letter-spacing: 2px; }
+        .header-center { text-align: center; }
+        .live-clock {
+            font-size: 3.3rem; font-weight: 800; color: var(--green);
+            font-variant-numeric: tabular-nums; letter-spacing: 2px; line-height: 1;
+        }
+        .gregorian-date { font-size: 0.95rem; color: var(--white-dim); margin-top: 6px; }
+        .header-right { text-align: right; }
+        .hijri-label { font-size: 0.75rem; color: var(--gold-dim); text-transform: uppercase; letter-spacing: 2px; }
+        .hijri-date-display { font-size: 1.15rem; color: var(--gold); font-weight: 600; margin-top: 4px; }
+
+        .board-body {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 16px;
+        }
+        .prayer-table-board {
+            background: var(--card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .table-header {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 1fr;
+            padding: 16px 28px;
+            background: #122717;
+            border-bottom: 2px solid var(--green-dim);
+        }
+        .table-header span {
+            font-size: 0.85rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 2px; color: var(--green);
+        }
+        .table-header span:not(:first-child) { text-align: center; }
+        .table-body { flex: 1; display: flex; flex-direction: column; }
+        .table-row {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr 1fr;
+            padding: 18px 28px;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+            flex: 1;
+        }
+        .table-row:last-child { border-bottom: none; }
+        .table-row .p-name { font-size: 1.35rem; font-weight: 600; display: flex; align-items: center; gap: 12px; }
+        .table-row .p-azaan,
+        .table-row .p-prayer {
+            text-align: center; font-size: 1.45rem; font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+        .table-row.active {
+            background: linear-gradient(135deg, rgba(24,212,96,0.09), rgba(24,212,96,0.2));
+            border-left: 5px solid var(--green);
+        }
+        .table-row.active .p-name,
+        .table-row.active .p-azaan,
+        .table-row.active .p-prayer { color: var(--green); }
+        .table-row.passed { opacity: 0.35; }
+
+        .right-panel { display: flex; flex-direction: column; gap: 16px; }
+        .status-card {
+            background: var(--card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 24px;
+            text-align: center;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .status-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gold-dim); margin-bottom: 8px; }
+        .status-prayer-name { font-size: 1.8rem; font-weight: 800; color: var(--green); line-height: 1.25; }
+        .status-detail { font-size: 0.95rem; color: var(--white-dim); margin-top: 10px; line-height: 1.5; }
+        .countdown-box {
+            margin-top: 18px;
+            background: rgba(24,212,96,0.08);
+            border: 1px solid rgba(24,212,96,0.25);
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .countdown-val { font-size: 2.5rem; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+        .countdown-lbl { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 2px; color: var(--white-dim); margin-top: 4px; }
+
+        .sehri-iftar-card {
+            background: var(--card);
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            padding: 18px 24px;
+        }
+        .si-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+        .si-row:first-child { border-bottom: 1px solid var(--border); }
+        .si-label { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--white-dim); display: flex; align-items: center; gap: 10px; }
+        .si-sehri i { color: #6c9ef8; }
+        .si-iftar i { color: #f09b4c; }
+        .si-time { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+        .board-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 24px;
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            gap: 12px;
+        }
+        .footer-bismillah { font-family: 'Amiri', serif; font-size: 1.35rem; color: var(--gold); }
+        .footer-actions { display: flex; align-items: center; gap: 16px; }
+        .footer-info { font-size: 0.78rem; color: var(--white-dim); display: flex; align-items: center; gap: 8px; }
+        .sync-dot {
+            display: inline-block; width: 9px; height: 9px;
+            background: var(--green); border-radius: 50%;
+            animation: blink 2s infinite;
+        }
+        .sync-dot.offline { background: #e89040; animation: none; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        .board-btn {
+            background: #142a19; color: var(--white-dim);
+            border: 1px solid var(--border);
+            padding: 6px 12px; border-radius: 8px;
+            font-size: 0.78rem; cursor: pointer;
+            font-family: 'Poppins', sans-serif;
+            text-decoration: none;
+        }
+        .board-btn:hover { border-color: var(--green); color: var(--white); }
+
+        .selector-page {
+            min-height: 100vh;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            gap: 24px; padding: 36px 20px;
+        }
+        .selector-title { font-size: 2rem; color: var(--green); text-align: center; }
+        .selector-subtitle { color: var(--white-dim); text-align: center; }
+        .selector-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 16px; max-width: 820px; width: 100%;
+        }
+        .selector-card {
+            background: var(--card); border: 2px solid var(--border);
+            border-radius: 16px; padding: 28px 20px;
+            text-align: center; cursor: pointer; transition: all 0.25s ease;
+        }
+        .selector-card:hover { border-color: var(--green); transform: translateY(-4px); }
+        .selector-card i { font-size: 2rem; color: var(--green); margin-bottom: 12px; display: block; }
+        .selector-card span { font-weight: 600; font-size: 1rem; }
+
+        @media (max-width: 900px) {
+            .board-header { flex-direction: column; text-align: center; }
+            .header-right { text-align: center; }
+            .board-body { grid-template-columns: 1fr; }
+            .live-clock { font-size: 2.3rem; }
+            .board-footer { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="selector-page" class="selector-page" style="display:none;">
+    <h1 class="selector-title"><i class="fas fa-tv"></i> &nbsp;Masjid Digital Board</h1>
+    <p class="selector-subtitle">Select which masjid's timings to display on this screen</p>
+    <div class="selector-grid" id="selector-grid"></div>
+    <a href="index.html" class="board-btn"><i class="fas fa-arrow-left"></i> Back to App</a>
+</div>
+
+<div id="board-display" class="board" style="display:none;">
+    <div class="board-header">
+        <div class="header-left">
+            <div class="mosque-logo"><i class="fas fa-mosque"></i></div>
+            <div>
+                <div class="masjid-title" id="board-masjid-name">Masjid Name</div>
+                <div class="masjid-subtitle">Digital Namaz Board</div>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="live-clock" id="board-clock">00:00:00</div>
+            <div class="gregorian-date" id="board-greg-date">Loading...</div>
+        </div>
+        <div class="header-right">
+            <div class="hijri-label"><i class="fas fa-moon"></i> Hijri Calendar</div>
+            <div class="hijri-date-display" id="board-hijri-date">Loading...</div>
+        </div>
+    </div>
+
+    <div class="board-body">
+        <div class="prayer-table-board">
+            <div class="table-header">
+                <span>Prayer</span>
+                <span>Azaan</span>
+                <span>Prayer (Iqamah)</span>
+            </div>
+            <div class="table-body" id="board-table-body"></div>
+        </div>
+
+        <div class="right-panel">
+            <div class="status-card">
+                <div class="status-label" id="board-status-label">Status</div>
+                <div class="status-prayer-name" id="board-status-name">--</div>
+                <div class="status-detail" id="board-status-detail">Loading...</div>
+                <div class="countdown-box">
+                    <div class="countdown-val" id="board-countdown-val">--:--</div>
+                    <div class="countdown-lbl">Time Remaining</div>
+                </div>
+            </div>
+
+            <div class="sehri-iftar-card">
+                <div class="si-row">
+                    <div class="si-label si-sehri"><i class="fas fa-cloud-moon"></i> Sehri</div>
+                    <div class="si-time" id="board-sehri">--:-- to --:--</div>
+                </div>
+                <div class="si-row">
+                    <div class="si-label si-iftar"><i class="fas fa-utensils"></i> Iftar</div>
+                    <div class="si-time" id="board-iftar">--:--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="board-footer">
+        <div class="footer-bismillah">بِسْمِ اللَّهِ الرَّحْمَنِ الرَّحِيمِ</div>
+        <div class="footer-actions">
+            <div class="footer-info">
+                <span class="sync-dot" id="sync-dot"></span>
+                <span id="sync-status-text">Syncing with server...</span>
+            </div>
+            <button class="board-btn" onclick="toggleFullscreen()"><i class="fas fa-expand"></i> Fullscreen</button>
+            <a href="board.html" class="board-btn">Switch Masjid</a>
+            <a href="index.html" class="board-btn">App</a>
+        </div>
+    </div>
+</div>
+
+<script src="shared.js"></script>
+<script>
+let boardMasjid = null;
+let boardTimings = null;
+
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const masjidId = params.get('masjid');
+
+    if (masjidId && MASJIDS.find(m => m.id === masjidId)) {
+        boardMasjid = masjidId;
+        document.getElementById('selector-page').style.display = 'none';
+        document.getElementById('board-display').style.display = 'grid';
+        startBoard();
+    } else {
+        showSelector();
+    }
+});
+
+function showSelector() {
+    document.getElementById('selector-page').style.display = 'flex';
+    document.getElementById('board-display').style.display = 'none';
+    document.getElementById('selector-grid').innerHTML = MASJIDS.map(m => `
+        <div class="selector-card" onclick="window.location.href='board.html?masjid=${m.id}'">
+            <i class="fas fa-mosque"></i>
+            <span>${m.name}</span>
+        </div>
+    `).join('');
+}
+
+async function syncBoardTimings() {
+    const result = await fetchServerTimings(boardMasjid);
+    boardTimings = result.timings;
+    const dot = document.getElementById('sync-dot');
+    const txt = document.getElementById('sync-status-text');
+    const nowStr = new Date().toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (result.online) {
+        dot.classList.remove('offline');
+        txt.textContent = `Live-synced (${nowStr})`;
+    } else {
+        dot.classList.add('offline');
+        txt.textContent = `Local cache mode (${nowStr})`;
+    }
+}
+
+async function startBoard() {
+    const name = getMasjidName(boardMasjid);
+    document.getElementById('board-masjid-name').textContent = name;
+    document.title = `${name} - Digital Board`;
+
+    await syncBoardTimings();
+    renderBoard();
+
+    setInterval(renderBoard, 1000);
+    setInterval(syncBoardTimings, 5000);
+
+    // Instant sync across tabs on the same browser
+    window.addEventListener('storage', (e) => {
+        if (e.key === 'namaz_' + boardMasjid) {
+            boardTimings = getLocalCachedTimings(boardMasjid);
+            renderBoard();
+        }
+    });
+}
+
+function renderBoard() {
+    if (!boardTimings) return;
+    const now = new Date();
+
+    document.getElementById('board-clock').textContent =
+        now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    document.getElementById('board-greg-date').textContent = getFormattedDate(now);
+    document.getElementById('board-hijri-date').textContent = getFormattedHijriFull(now);
+
+    document.getElementById('board-sehri').textContent =
+        `${formatTime12(boardTimings.seher.start)} to ${formatTime12(boardTimings.seher.end)}`;
+    document.getElementById('board-iftar').textContent = formatTime12(boardTimings.iftar);
+
+    const nm = nowMinutes(now);
+    const status = getPrayerStatus(boardTimings, now);
+
+    let rows = '';
+    PRAYERS.forEach((p, idx) => {
+        const prayerMin = timeToMinutes(boardTimings[p.id].prayer);
+        let cls = '';
+        if (idx === status.activeIndex) cls = 'active';
+        else if (status.type === 'next' && idx === status.nextIndex) cls = 'active';
+        else if (nm > prayerMin + 1 && idx < (status.activeIndex === -1 ? (status.nextIndex ?? 99) : status.activeIndex)) {
+            cls = 'passed';
+        }
+
+        rows += `
+            <div class="table-row ${cls}">
+                <div class="p-name"><span>${p.icon}</span> ${p.name}</div>
+                <div class="p-azaan">${formatTime12(boardTimings[p.id].azaan)}</div>
+                <div class="p-prayer">${formatTime12(boardTimings[p.id].prayer)}</div>
+            </div>
+        `;
+    });
+    document.getElementById('board-table-body').innerHTML = rows;
+
+    const lbl = document.getElementById('board-status-label');
+    const nameEl = document.getElementById('board-status-name');
+    const detailEl = document.getElementById('board-status-detail');
+    const cval = document.getElementById('board-countdown-val');
+
+    switch (status.type) {
+        case 'pre-azaan':
+            lbl.textContent = 'Upcoming Azaan (5 Min Alert)';
+            nameEl.textContent = `${status.current.icon} ${status.message}`;
+            detailEl.textContent = status.subMessage;
+            break;
+        case 'azaan-called':
+            lbl.textContent = 'Azaan Called';
+            nameEl.textContent = `${status.current.icon} ${status.current.name}`;
+            detailEl.textContent = status.subMessage;
+            break;
+        case 'pre-prayer':
+            lbl.textContent = 'Prayer Starting Soon (5 Min Alert)';
+            nameEl.textContent = `${status.current.icon} ${status.message}`;
+            detailEl.textContent = status.subMessage;
+            break;
+        case 'praying':
+            lbl.textContent = 'Prayer Time';
+            nameEl.textContent = `${status.current.icon} ${status.current.name}`;
+            detailEl.textContent = status.message;
+            break;
+        case 'next':
+            lbl.textContent = 'Next Prayer';
+            nameEl.textContent = `${status.next.icon} ${status.message}`;
+            detailEl.textContent = status.subMessage;
+            break;
+    }
+
+    if (status.countdownTarget !== undefined) {
+        let diff = status.countdownTarget - nm;
+        if (diff < 0) diff += 1440;
+        const hrs = Math.floor(diff / 60);
+        const mins = diff % 60;
+        const secs = 60 - now.getSeconds();
+        cval.textContent = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m ${secs < 60 ? secs : 0}s`;
+    } else {
+        cval.textContent = 'Now';
+    }
+}
+
+function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+        document.exitFullscreen().catch(() => {});
+    }
+}
+</script>
+</body>
+</html>
