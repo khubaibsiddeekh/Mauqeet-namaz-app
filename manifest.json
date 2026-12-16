@@ -1,0 +1,25 @@
+{
+  "name": "Mauqeet Namaz Clock",
+  "short_name": "Mauqeet",
+  "description": "Mauqeet Namaz Clock & Masjid Digital Board for neighbourhood masjids.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0d7c3e",
+  "theme_color": "#0d7c3e",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -137,7 +137,29 @@ def get_local_ip():
 
 
 class NamazHandler(http.server.SimpleHTTPRequestHandler):
-    """HTTP handler serving static files and prayer timing sync API."""
+    """HTTP handler serving static files, PWA assets, and prayer timing sync API."""
+
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        ".html": "text/html; charset=utf-8",
+        ".css": "text/css; charset=utf-8",
+        ".js": "application/javascript; charset=utf-8",
+        ".json": "application/json; charset=utf-8",
+        ".webmanifest": "application/manifest+json; charset=utf-8",
+        ".png": "image/png",
+    }
+
+    def guess_type(self, path):
+        if os.path.basename(path) == "manifest.json":
+            return "application/manifest+json; charset=utf-8"
+        return super().guess_type(path)
+
+    def end_headers(self):
+        clean_path = self.path.split("?", 1)[0]
+        if clean_path == "/sw.js":
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Service-Worker-Allowed", "/")
+        super().end_headers()
 
     def translate_path(self, path):
         """Ensure static files are always served from BASE_DIR regardless of CWD."""

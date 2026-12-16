@@ -5,7 +5,7 @@ ENV PYTHONUNBUFFERED=1 \
 
 WORKDIR /app
 
-COPY index.html style.css shared.js app.js board.html server.py requirements.txt ./
+COPY index.html style.css shared.js app.js board.html server.py requirements.txt manifest.json sw.js logo.png icon-192.png icon-512.png ./
 
 EXPOSE 8080
 
