@@ -108,7 +108,49 @@
 .board-launch-row {
     display: flex;
     justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
     margin-bottom: 24px;
+}
+
+.bg-notif-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 22px;
+    border-radius: 30px;
+    border: 2px solid var(--gold);
+    background: rgba(201, 168, 76, 0.12);
+    color: var(--text-primary);
+    font-family: 'Poppins', sans-serif;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.bg-notif-btn i {
+    color: var(--gold);
+}
+
+.bg-notif-btn:hover {
+    background: var(--gold);
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+.bg-notif-btn:hover i {
+    color: #fff;
+}
+
+.bg-notif-btn.enabled {
+    border-color: var(--primary);
+    background: rgba(13, 124, 62, 0.12);
+    color: var(--primary);
+}
+
+.bg-notif-btn.enabled i {
+    color: var(--primary);
 }
 
 .board-launch-btn {

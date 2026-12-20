@@ -2,5 +2,7 @@ __pycache__/
 *.pyc
 data.json
 data.json.tmp
+subscriptions.json
+subscriptions.json.tmp
 .DS_Store
 Thumbs.db

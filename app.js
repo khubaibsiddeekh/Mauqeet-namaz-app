@@ -19,6 +19,14 @@ document.addEventListener('DOMContentLoaded', () => {
     loadTheme();
     renderMasjidGrid();
     setMode('public');
+    refreshPushStatus();
+
+    const params = new URLSearchParams(window.location.search);
+    const masjidParam = params.get('masjid');
+    if (masjidParam && MASJIDS.some(m => m.id === masjidParam)) {
+        selectedMasjid = masjidParam;
+        openPublicPortal();
+    }
 });
 
 
@@ -170,36 +178,151 @@ async function saveTimings(masjidId, timings) {
 }
 
 
-// ==================== NOTIFICATIONS ====================
+// ==================== NOTIFICATIONS & WEB PUSH ====================
 
-function requestNotificationPermission() {
-    if (!('Notification' in window)) return;
+function urlBase64ToUint8Array(base64String) {
+    const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const rawData = window.atob(base64);
+    const outputArray = new Uint8Array(rawData.length);
+    for (let i = 0; i < rawData.length; ++i) {
+        outputArray[i] = rawData.charCodeAt(i);
+    }
+    return outputArray;
+}
 
-    if (Notification.permission === 'granted') {
-        updateNotificationUI(true);
-    } else if (Notification.permission !== 'denied') {
-        Notification.requestPermission().then(perm => {
-            updateNotificationUI(perm === 'granted');
-        });
-    } else {
-        updateNotificationUI(false);
+async function getCurrentPushSubscription() {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        return await reg.pushManager.getSubscription();
+    } catch (e) {
+        return null;
     }
 }
 
-function updateNotificationUI(granted) {
+async function refreshPushStatus() {
+    const granted = ('Notification' in window) && Notification.permission === 'granted';
+    const sub = granted ? await getCurrentPushSubscription() : null;
+    updateNotificationUI(granted, Boolean(sub));
+}
+
+async function enableBackgroundNotifications(masjidScope = 'all') {
+    if (!('Notification' in window)) {
+        showToast('Notifications are not supported in this browser.');
+        return;
+    }
+
+    const permission = Notification.permission === 'granted'
+        ? 'granted'
+        : await Notification.requestPermission();
+
+    if (permission !== 'granted') {
+        updateNotificationUI(false, false);
+        showToast('Please allow notifications in browser settings.');
+        return;
+    }
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        updateNotificationUI(true, false);
+        showToast('Foreground notifications enabled (Push unsupported on this browser).');
+        return;
+    }
+
+    try {
+        const reg = await navigator.serviceWorker.ready;
+        const keyRes = await fetch('/api/push/vapid-public-key', { cache: 'no-store' });
+        if (!keyRes.ok) throw new Error('Failed to fetch VAPID key');
+        const { publicKey } = await keyRes.json();
+
+        let subscription = await reg.pushManager.getSubscription();
+        if (!subscription) {
+            const appServerKey = urlBase64ToUint8Array(publicKey);
+            try {
+                subscription = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: appServerKey
+                });
+            } catch (subErr) {
+                // Re-subscribe if an old subscription used a different key
+                const existing = await reg.pushManager.getSubscription();
+                if (existing) await existing.unsubscribe();
+                subscription = await reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: appServerKey
+                });
+            }
+        }
+
+        const targetMasjid = masjidScope || selectedMasjid || 'all';
+        const saveRes = await fetch('/api/push/subscribe', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                subscription: subscription.toJSON(),
+                masjid_id: targetMasjid
+            })
+        });
+
+        if (!saveRes.ok) throw new Error('Server rejected push subscription');
+
+        localStorage.setItem('namaz_push_masjid', targetMasjid);
+        updateNotificationUI(true, true);
+        const label = targetMasjid === 'all' ? 'all masjids' : getMasjidName(targetMasjid);
+        showToast(`Background alerts enabled for ${label}!`);
+    } catch (err) {
+        console.log('Web Push subscribe error:', err);
+        updateNotificationUI(true, false);
+        showToast('Foreground alerts enabled; server push requires HTTPS or localhost.');
+    }
+}
+
+function requestNotificationPermission() {
+    return enableBackgroundNotifications(selectedMasjid || 'all');
+}
+
+function updateNotificationUI(granted, pushSubscribed = false) {
+    const homeBtn = document.getElementById('home-bg-notif-btn');
+    if (homeBtn) {
+        const homeSpan = homeBtn.querySelector('span');
+        if (pushSubscribed) {
+            homeBtn.classList.add('enabled');
+            homeSpan.textContent = 'Background Notifications Enabled';
+        } else {
+            homeBtn.classList.remove('enabled');
+            homeSpan.textContent = 'Enable Background Notifications';
+        }
+    }
+
     const info = document.getElementById('notification-info');
     const btn = document.getElementById('enable-notif-btn');
-    if (!info) return;
+    if (!info || !btn) return;
+
     if (!('Notification' in window)) {
         info.querySelector('span').textContent = 'Browser notifications unavailable; on-screen 5-min alerts are active.';
         btn.style.display = 'none';
         return;
     }
-    if (granted) {
-        info.querySelector('span').textContent = "Notifications enabled. You'll be alerted 5 min before Azaan & Prayer.";
-        btn.style.display = 'none';
+
+    const savedMasjid = localStorage.getItem('namaz_push_masjid');
+    if (pushSubscribed) {
+        const isCurrentMasjid = selectedMasjid && savedMasjid === selectedMasjid;
+        if (isCurrentMasjid) {
+            info.querySelector('span').textContent = `Background alerts active for ${getMasjidName(selectedMasjid)} (even when locked or closed).`;
+            btn.textContent = 'Alerts Active';
+            btn.style.display = 'inline-block';
+        } else {
+            info.querySelector('span').textContent = 'Background alerts active. Click to switch alerts to this masjid.';
+            btn.textContent = 'Enable Background Notifications';
+            btn.style.display = 'inline-block';
+        }
+    } else if (granted) {
+        info.querySelector('span').textContent = 'Enable background push alerts so notifications arrive even when closed.';
+        btn.textContent = 'Enable Background Notifications';
+        btn.style.display = 'inline-block';
     } else {
-        info.querySelector('span').textContent = 'Enable notifications to get 5-min Azaan & Prayer reminders.';
+        info.querySelector('span').textContent = 'Get 5-min alerts before Azaan & Jamaath even when locked or closed.';
+        btn.textContent = 'Enable Background Notifications';
         btn.style.display = 'inline-block';
     }
 }
@@ -272,7 +395,7 @@ async function openPublicPortal() {
     const result = await fetchServerTimings(selectedMasjid);
     applyPublicTimings(result.timings);
 
-    requestNotificationPermission();
+    refreshPushStatus();
     startClock('public');
 
     if (serverSyncInterval) clearInterval(serverSyncInterval);

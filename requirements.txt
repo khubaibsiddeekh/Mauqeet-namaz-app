@@ -1,1 +1,1 @@
-# Uses Python standard library only — no third-party packages required.
+pywebpush>=2.0.0

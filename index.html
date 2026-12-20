@@ -50,6 +50,10 @@
                     <i class="fas fa-tv"></i>
                     <span>Open Masjid Digital Board Display</span>
                 </a>
+                <button type="button" id="home-bg-notif-btn" class="bg-notif-btn" onclick="enableBackgroundNotifications('all')">
+                    <i class="fas fa-bell"></i>
+                    <span>Enable Background Notifications</span>
+                </button>
             </div>
 
             <h3 class="section-title">Select Your Masjid</h3>
@@ -148,9 +152,9 @@
             <!-- Notification Info -->
             <div class="notification-info" id="notification-info">
                 <i class="fas fa-bell"></i>
-                <span>Notifications are enabled. You'll be alerted 5 min before Azaan & Prayer.</span>
-                <button class="enable-notif-btn" id="enable-notif-btn" onclick="requestNotificationPermission()" style="display:none;">
-                    Enable Notifications
+                <span>Get 5-min alerts before Azaan &amp; Jamaath even when locked or closed.</span>
+                <button type="button" class="enable-notif-btn" id="enable-notif-btn" onclick="enableBackgroundNotifications(selectedMasjid)">
+                    Enable Background Notifications
                 </button>
             </div>
         </div>
